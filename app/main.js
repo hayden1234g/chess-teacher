@@ -131,6 +131,7 @@ async function renderStretches(sel) {
       <div class="row"><span class="grow">Good stretch</span><select id="selA">${climbs.map((x) => `<option value="${x.i}" ${x.i === ci ? 'selected' : ''}>${label(x)}</option>`).join('')}</select></div>
       <div class="row" style="margin-top:8px"><span class="grow">Bad stretch</span><select id="selB">${falls.map((x) => `<option value="${x.i}" ${x.i === fi ? 'selected' : ''}>${label(x)}</option>`).join('')}</select></div>
     </div>
+    ${patterns(s.flags)}
     ${leaks(s.overall)}
     ${A && B ? `
     <p class="small muted">Analyzed so far: ${A.stats.analyzed} of ${A.games} games in the climb, ${B.stats.analyzed} of ${B.games} in the fall.
@@ -175,7 +176,23 @@ async function renderStretches(sel) {
   const go = () => (location.hash = `stretches/${document.getElementById('selA').value},${document.getElementById('selB').value}`);
   document.getElementById('selA')?.addEventListener('change', go);
   document.getElementById('selB')?.addEventListener('change', go);
-  view.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => (location.hash = 'games/' + encodeURIComponent('s' + b.dataset.go))));
+  view.querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => (location.hash = 'games/' + encodeURIComponent('s' + b.dataset.go))));
+  view.querySelectorAll('li[data-go]').forEach((li) => li.addEventListener('click', () => (location.hash = li.dataset.go)));
+}
+
+// Repeated mistakes and kinds of mistakes that are rising or falling.
+function patterns(f) {
+  if (!f || (!f.repeats?.length && !f.trends?.length)) return '';
+  const t2 = (x) => x.toFixed(2);
+  return `<h2>Patterns to watch</h2><div class="card">
+    ${f.trends.map((t) => `<p><b class="${t.direction === 'worse' ? 'worse' : 'better'}">${t.direction === 'worse' ? 'More often lately' : 'Improving'}:</b> ${esc(t.label)}, ${t2(t.before)} → ${t2(t.now)} per game <span class="small muted">(your latest ${t.recentGames} analyzed games vs the ${t.olderGames} before)</span></p>`).join('')}
+    ${f.repeats.length ? `<p class="small muted" style="margin-top:8px">Moves that went wrong in 3 or more of your games:</p>
+      <ul class="glist">${f.repeats.slice(0, 8).map((r) => `<li data-go="review/${r.games[0].id}/${r.games[0].ply + 1}">
+        <span class="pill">${r.count}×</span>
+        <span style="flex:1;min-width:0"><div>${esc(r.label)} <span class="small muted">${esc(r.opening)}</span></div>
+        <div class="small muted">${r.better ? `Stockfish usually preferred ${esc(r.better)}` : ''}${r.recent ? ` · ${r.recent} in your last 60 days of games` : ''}</div></span></li>`).join('')}</ul>` : ''}
+    ${!f.trends.length ? '<p class="small muted">Trends of rising or falling mistakes appear once enough games are analyzed with the current labels.</p>' : ''}
+  </div>`;
 }
 
 // The biggest, most consistent leaks across all analyzed rapid games.

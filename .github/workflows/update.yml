@@ -29,11 +29,13 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q stockfish
       - name: Fetch and analyze
         run: node scripts/update.mjs --minutes ${{ inputs.minutes || 300 }} --threads $(nproc)
+      - name: Rebuild the coach's opening book
+        run: node scripts/build-book.mjs
       - name: Commit data
         run: |
           git config user.name "chess-teacher bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data coach-data
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -q -m "Update games and analysis"
           for i in 1 2 3; do git push && exit 0; git pull --rebase -q; done

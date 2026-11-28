@@ -545,6 +545,7 @@ async function practiceMove(m, fenBefore) {
   }
   const mine = bookMoves(fenBefore);
   const habits = mine ? Object.entries(mine).sort((x, y) => y[1][0] - x[1][0]).slice(0, 3).map(([mv, [n, sc]]) => `${mv} (${n} games, scored ${sc}%)`).join(', ') : 'no data for this exact position';
+  const realTimes = BOOK?.mist?.[bkey(fenBefore)]?.[m.san] || 0;
   const tag = e.tags.find((t) => t !== 'rushed' && t !== 'low_time');
   const rate = BOOK?.punish?.[tag]?.rate;
   const replyUci = a.pv[0];
@@ -557,10 +558,12 @@ async function practiceMove(m, fenBefore) {
     `The opponent's best reply to ${m.san}: ${lineText(fenAfter, pvToSan(fenAfter, a.pv, 6))}.`,
     `Rule-based reason: ${e.text}`,
     `In the student's own games from this exact position they played: ${habits}.`,
+    realTimes ? `IMPORTANT: the student has made this exact mistake (${m.san} here) in ${realTimes} real games. Mention that it's a repeat habit.` : '',
     `How likely an opponent at their level is to notice: the punishing reply ${replySan} is ${spotWords(depth)}.${rate != null ? ` In the student's real games, opponents punished this kind of mistake ${rate}% of the time.` : ''}`,
     `This is attempt ${practice.attempts} of 2 before the answer is shown.`,
-  ].join('\n');
-  const out = bubble('coach', `<b>Wait: ${esc(m.san)} causes a problem.</b> <span class="thinking">Coach is writing…</span>`);
+  ].filter(Boolean).join('\n');
+  const repeatNote = realTimes ? ` <span class="pill-warn">You've played this in ${realTimes} real games</span>` : '';
+  const out = bubble('coach', `<b>Wait: ${esc(m.san)} causes a problem.</b>${repeatNote} <span class="thinking">Coach is writing…</span>`);
   const fallback = `<b>Wait: ${esc(m.san)} causes a problem.</b> ${esc(e.text.replace(/ Better was [^.]+\./, ''))} ${depth <= 3 ? 'Even players at your level would likely see the punishment.' : 'Many players at your level would miss it, but a stronger player would not.'} What would you play instead?`;
   practice.busy = false;
   draw();
@@ -580,7 +583,8 @@ ${facts}`;
       text = r.text;
     } catch {}
   }
-  if (!text) out.querySelector('.body').innerHTML = fallback;
+  if (!text) out.querySelector('.body').innerHTML = fallback + repeatNote;
+  else if (repeatNote) out.querySelector('.body').insertAdjacentHTML('afterbegin', repeatNote.trim() + '<br>');
   const tools = document.createElement('div');
   tools.className = 'meta';
   tools.innerHTML = `<button class="chip" data-a="see">Show me what happens</button> <button class="chip" data-a="anyway">Play it anyway</button> <button class="chip" data-a="answer">Show the answer</button>`;

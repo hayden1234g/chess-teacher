@@ -61,6 +61,22 @@ for (const g of games) {
     if (a.l[i + 1] < 50) p[1]++;
   }
 }
+// your real mistakes in each exact early position, so the coach can say "you've played this N times"
+const mist = {};
+for (const g of games) {
+  const a = an[g.id];
+  if (!a) continue;
+  const s = g.m.split(' ');
+  const c = new Chess();
+  for (let i = 0; i < Math.min(s.length, 28); i++) {
+    if (i % 2 === (g.c === 'w' ? 0 : 1) && a.c[i] >= 2) {
+      const k = key(c.fen());
+      ((mist[k] ||= {})[s[i]] ||= 0);
+      mist[k][s[i]]++;
+    }
+    try { c.move(s[i]); } catch { break; }
+  }
+}
 const out = {
   built: new Date().toISOString(),
   games: games.length,
@@ -68,6 +84,7 @@ const out = {
   openings: Object.values(openings).filter((o) => o.n >= 40).sort((a, b) => b.n - a.n),
   punish: Object.fromEntries(Object.entries(punish).filter(([, v]) => v[0] >= 10).map(([k, v]) => [k, { n: v[0], rate: Math.round((100 * v[1]) / v[0]) }])),
   book,
+  mist,
 };
 mkdirSync(root + 'coach-data', { recursive: true });
 writeFileSync(root + 'coach-data/book.json', JSON.stringify(out));

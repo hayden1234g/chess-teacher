@@ -8,6 +8,7 @@ import { analyzeGame, VERSION } from '../lib/review.js';
 import { compactGame, isStandard } from '../lib/games.js';
 import { findStretches, stretchStats, compare } from '../lib/stats.js';
 import { openingStats } from '../lib/openings.js';
+import { computeFlags } from '../lib/flags.js';
 import { startEngine } from './engine-node.mjs';
 
 const args = Object.fromEntries(
@@ -153,6 +154,7 @@ const summary = {
   overall: stretchStats(main, analysis),
   last30: stretchStats(main.filter((g) => now - g.t < 30 * 86400), analysis),
   featured: climb && fall ? { climb: withStats.indexOf(climb), fall: withStats.indexOf(fall), diffs: compare(climb.stats, fall.stats) } : null,
+  flags: computeFlags(main, analysis, stretches, { now: main.length ? main[main.length - 1].t : now }),
   openings: openingStats(
     all.filter((g) => g.tcl === 'rapid' && g.tc === '600'),
     analysis,
@@ -182,6 +184,13 @@ function report(s) {
       L.push('| | Climb | Fall |', '|---|---|---|');
       for (const x of s.featured.diffs) L.push(`| ${x.label} | ${x.good} | ${x.bad} |`);
     } else L.push('No large differences yet. More games may need analysis.');
+    L.push('');
+  }
+  const fl = s.flags;
+  if (fl && (fl.repeats.length || fl.trends.length)) {
+    L.push('## Patterns to watch', '');
+    for (const t of fl.trends) L.push(`- **${t.direction === 'worse' ? 'More often lately' : 'Improving'}:** ${t.label}: ${t.before.toFixed(2)} → ${t.now.toFixed(2)} per game (latest ${t.recentGames} games vs the ${t.olderGames} before)`);
+    for (const r of fl.repeats.slice(0, 6)) L.push(`- **Repeated mistake:** ${r.opening}, ${r.label} (${r.count} games${r.recent ? `, ${r.recent} recently` : ''})${r.better ? `; Stockfish preferred ${r.better}` : ''}`);
     L.push('');
   }
   if (s.openings?.length) {
