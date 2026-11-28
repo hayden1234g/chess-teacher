@@ -96,6 +96,9 @@ th:not(:first-child), td:not(:first-child) { text-align: right; white-space: now
 .bar .track { grid-column: 1 / -1; height: 6px; background: var(--chip); border-radius: 99px; overflow: hidden; }
 .bar .track > div { height: 100%; background: var(--accent); }
 .drop { color: var(--bad); font-weight: 600; }
+.slider { display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.slider span:last-child { text-align: right; }
+.slider input { width: 100%; accent-color: var(--accent); }
 </style>
 </head>
 <body>

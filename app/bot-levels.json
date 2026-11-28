@@ -1,0 +1,96 @@
+{
+ "built": "2026-11-28T21:40:27.174Z",
+ "method": "Win chance lost per move (moves 4-40), compared with real Chess.com rapid players in your analyzed games",
+ "humanFit": {
+  "a": 0.07216336343340514,
+  "b": -0.000027014614045104723,
+  "range": [
+   500,
+   1400
+  ]
+ },
+ "yourRating": 1047,
+ "levels": [
+  {
+   "level": 0,
+   "loss": 0.0619,
+   "smoothedLoss": 0.0619,
+   "blunders": 4.64,
+   "games": 29,
+   "estimate": 379,
+   "label": "under 500"
+  },
+  {
+   "level": 1,
+   "loss": 0.0437,
+   "smoothedLoss": 0.0437,
+   "blunders": 2.8,
+   "games": 30,
+   "estimate": 1054,
+   "label": "~1050"
+  },
+  {
+   "level": 2,
+   "loss": 0.0423,
+   "smoothedLoss": 0.0423,
+   "blunders": 2.67,
+   "games": 30,
+   "estimate": 1105,
+   "label": "~1100"
+  },
+  {
+   "level": 3,
+   "loss": 0.0364,
+   "smoothedLoss": 0.0364,
+   "blunders": 2.19,
+   "games": 30,
+   "estimate": 1324,
+   "label": "~1300"
+  },
+  {
+   "level": 4,
+   "loss": 0.0342,
+   "smoothedLoss": 0.0342,
+   "blunders": 2.01,
+   "games": 30,
+   "estimate": 1406,
+   "label": "~1400"
+  },
+  {
+   "level": 5,
+   "loss": 0.0281,
+   "smoothedLoss": 0.0281,
+   "blunders": 1.28,
+   "games": 30,
+   "estimate": 1631,
+   "label": "1500+"
+  },
+  {
+   "level": 6,
+   "loss": 0.0204,
+   "smoothedLoss": 0.0204,
+   "blunders": 0.73,
+   "games": 10,
+   "estimate": 1915,
+   "label": "1500+"
+  },
+  {
+   "level": 7,
+   "loss": 0.011,
+   "smoothedLoss": 0.011,
+   "blunders": 0.38,
+   "games": 10,
+   "estimate": 2262,
+   "label": "1500+"
+  },
+  {
+   "level": 8,
+   "loss": 0.0074,
+   "smoothedLoss": 0.0074,
+   "blunders": 0.11,
+   "games": 10,
+   "estimate": 2399,
+   "label": "1500+"
+  }
+ ]
+}

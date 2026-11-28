@@ -4,19 +4,10 @@ import { encode, winProb, classify, explain, CLASS, fmtEval, describe, pvToSan, 
 import { makeBoard, legalDests, arrow, setEvalBar, cgColor } from './board.js';
 import { startWebEngine } from './engine-web.js';
 import { coachButton } from './coach-link.js';
+import { botMove, BOT_LEVELS, STYLE_PRESETS } from '../lib/bot.js';
 
-// Opponent levels: Stockfish "Skill Level" plus a shallow search so it makes human-ish mistakes.
-// The rating guesses are rough; Stockfish's weakened levels don't map cleanly to Chess.com ratings.
-const LEVELS = [
-  { name: 'Level 1', skill: 0, depth: 1 },
-  { name: 'Level 2', skill: 1, depth: 2 },
-  { name: 'Level 3', skill: 3, depth: 3 },
-  { name: 'Level 4', skill: 5, depth: 4 },
-  { name: 'Level 5', skill: 7, depth: 5 },
-  { name: 'Level 6', skill: 9, depth: 6 },
-  { name: 'Level 7', skill: 12, depth: 8 },
-  { name: 'Level 8', skill: 20, depth: 12 },
-];
+// Opponent strength and style live in lib/bot.js; rating estimates come from app/bot-levels.json,
+// measured against how accurately real Chess.com rapid players play (scripts: calibrate-bots).
 const STRICT = [
   { name: 'Blunders only', min: 3 },
   { name: 'Mistakes and blunders', min: 2 },
@@ -25,7 +16,11 @@ const STRICT = [
 const COACH_DEPTH = 12;
 
 export async function renderPlay(view, { store }) {
-  const settings = { color: 'w', level: 3, strict: 1, hints: true, ...store.get('play:settings', {}) };
+  const settings = { color: 'w', level: 3, strict: 1, hints: true, aggression: 0, tactics: 0, ...store.get('play:settings', {}) };
+  if (settings.level >= BOT_LEVELS.length) settings.level = 3;
+  let est = null;
+  try { est = await fetch('app/bot-levels.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)); } catch {}
+  const levelName = (i) => `Level ${i + 1}${est?.levels?.[i] ? ` · plays like ${est.levels[i].label}` : ''}`;
   const saved = store.get('play:game');
   view.innerHTML = `
     <h1>Play with a coach</h1>
@@ -33,12 +28,17 @@ export async function renderPlay(view, { store }) {
       <div class="row"><span class="grow">You play</span>
         <div class="seg" id="color"><button data-v="w">White</button><button data-v="b">Black</button><button data-v="r">Random</button></div></div>
       <div class="row" style="margin-top:8px"><span class="grow">Computer</span>
-        <select id="level">${LEVELS.map((l, i) => `<option value="${i}">${l.name}</option>`).join('')}</select></div>
+        <select id="level">${BOT_LEVELS.map((l, i) => `<option value="${i}">${levelName(i)}</option>`).join('')}</select></div>
+      ${est?.yourRating ? `<p class="small muted" style="margin:4px 0 0">Your rapid rating is ${est.yourRating}. Each estimate compares how accurately that level plays with real Chess.com rapid players in your games (give or take about 100). Above 1400 there's little data, so those are just "1500+".</p>` : ''}
+      <div class="row" style="margin-top:10px"><span class="grow">Style</span>
+        <select id="preset">${Object.keys(STYLE_PRESETS).map((k) => `<option>${k}</option>`).join('')}<option>Custom</option></select></div>
+      <div class="slider"><span>Solid</span><input type="range" id="aggr" min="-100" max="100" step="10" aria-label="Solid to aggressive"><span>Aggressive</span></div>
+      <div class="slider"><span>Positional</span><input type="range" id="tact" min="-100" max="100" step="10" aria-label="Positional to tactical"><span>Tactical</span></div>
       <div class="row" style="margin-top:8px"><span class="grow">Stop me for</span>
         <select id="strict">${STRICT.map((s, i) => `<option value="${i}">${s.name}</option>`).join('')}</select></div>
       <label class="row" style="margin-top:8px"><span class="grow">Tell me when the computer slips up</span><input type="checkbox" id="hints"></label>
       <div class="row" style="margin-top:10px"><button class="btn primary grow" id="start">New game</button>${saved ? '<button class="btn" id="resume">Resume game</button>' : ''}</div>
-      <p class="small muted">Start around Level 3–4 and move up when you're winning most games. The levels are rough, not Chess.com ratings.</p>
+      <p class="small muted">Pick a level a little above your rating for practice that pushes you. Style changes how it plays, not how strong it is.</p>
     </div>
     <div id="game" class="hidden">
       <div class="boardwrap"><div class="evalbar hidden" id="evalbar"><div></div></div><div class="board"><div id="board"></div></div></div>
@@ -61,6 +61,16 @@ export async function renderPlay(view, { store }) {
   setSeg();
   seg.onclick = (e) => { if (e.target.dataset.v) { settings.color = e.target.dataset.v; setSeg(); } };
   $('level').value = settings.level;
+  const syncPreset = () => {
+    const name = Object.keys(STYLE_PRESETS).find((k) => STYLE_PRESETS[k].aggression === settings.aggression && STYLE_PRESETS[k].tactics === settings.tactics);
+    $('preset').value = name || 'Custom';
+    $('aggr').value = Math.round(settings.aggression * 100);
+    $('tact').value = Math.round(settings.tactics * 100);
+  };
+  syncPreset();
+  $('preset').onchange = () => { const p = STYLE_PRESETS[$('preset').value]; if (p) { settings.aggression = p.aggression; settings.tactics = p.tactics; syncPreset(); } };
+  $('aggr').oninput = () => { settings.aggression = +$('aggr').value / 100; syncPreset(); };
+  $('tact').oninput = () => { settings.tactics = +$('tact').value / 100; syncPreset(); };
   $('strict').value = settings.strict;
   $('hints').checked = settings.hints;
 
@@ -84,7 +94,7 @@ export async function renderPlay(view, { store }) {
   }
 
   const status = (t) => ($('status').textContent = t);
-  const save = () => store.set('play:game', { moves: chess.history(), me, evals, pvs, flags, tally, level: settings.level, strict: settings.strict, hints: settings.hints });
+  const save = () => store.set('play:game', { moves: chess.history(), me, evals, pvs, flags, tally, level: settings.level, strict: settings.strict, hints: settings.hints, aggression: settings.aggression, tactics: settings.tactics });
 
   async function analyse(fen) {
     const c = new Chess(fen);
@@ -189,13 +199,11 @@ export async function renderPlay(view, { store }) {
     busy = true;
     status('Computer is thinking…');
     redraw();
-    const L = LEVELS[settings.level];
-    oppEng.setOption('Skill Level', L.skill);
     const fen = chess.fen();
-    const r = await oppEng.analyse(fen, { depth: L.depth });
+    const r = await botMove(oppEng, fen, settings.level, { aggression: settings.aggression, tactics: settings.tactics });
     if (!alive) return;
     await new Promise((res) => setTimeout(res, 250));
-    const u = r.pv[0];
+    const u = r.uci;
     const mv = chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     redraw();
     status('Your move.');
@@ -245,7 +253,7 @@ export async function renderPlay(view, { store }) {
       me = saved.me;
       for (const s of saved.moves) chess.move(s);
       ({ evals, pvs, flags, tally } = saved);
-      Object.assign(settings, { level: saved.level, strict: saved.strict, hints: saved.hints });
+      Object.assign(settings, { level: Math.min(saved.level, BOT_LEVELS.length - 1), strict: saved.strict, hints: saved.hints, aggression: saved.aggression || 0, tactics: saved.tactics || 0 });
     } else {
       me = settings.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : settings.color;
       const first = await analyse(chess.fen());
