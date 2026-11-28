@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: 'Minutes to spend analyzing'
+        description: 'Minutes each of the 4 parallel jobs spends analyzing'
         default: '20'
 
 permissions:
@@ -17,18 +17,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  # Four servers analyze different games at the same time.
+  analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # the newest data, even if this run was queued behind another
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install Stockfish
         run: sudo apt-get update -q && sudo apt-get install -y -q stockfish
-      - name: Fetch and analyze
-        run: node scripts/update.mjs --minutes ${{ inputs.minutes || 300 }} --threads $(nproc)
+      - name: Analyze this shard
+        run: node scripts/update.mjs --fetch 0 --shard ${{ matrix.shard }}/4 --out shard-${{ matrix.shard }}.json --minutes ${{ inputs.minutes || 300 }} --threads $(nproc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          retention-days: 3
+
+  # One job merges their results, fetches new games, and saves everything once.
+  publish:
+    needs: analyze
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # the newest data, even if this run was queued behind another
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Stockfish
+        run: sudo apt-get update -q && sudo apt-get install -y -q stockfish
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: shards
+      - name: Merge, fetch new games, summarize
+        run: node scripts/update.mjs --merge "$(ls shards/*.json 2>/dev/null | paste -sd, -)" --minutes 15 --threads $(nproc)
       - name: Rebuild the coach's opening book
         run: node scripts/build-book.mjs
       - name: Commit data

@@ -2,6 +2,10 @@
 // and rebuild the stretch summary and report.
 //
 //   node scripts/update.mjs [--user mrgiller] [--minutes 50] [--depth 12] [--threads 4]
+//
+// Parallel runs (GitHub Actions matrix):
+//   --fetch 0 --shard 2/4 --out shard-2.json   analyze only every 4th game (shard 2), write results to a file, stop
+//   --merge shard-0.json,shard-1.json,...     fold shard results into data/ before the normal run
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { analyzeGame, VERSION } from '../lib/review.js';
@@ -43,8 +47,12 @@ async function get(url) {
 
 // ---- 1. Fetch games ----------------------------------------------------------
 const compact = (g) => compactGame(g, USER);
+const FETCH = args.fetch !== '0';
+const SHARD = args.shard ? args.shard.split('/').map(Number) : null;
+const OUT = args.out || null;
+const hash = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
 
-const archives = (await get(`https://api.chess.com/pub/player/${USER}/games/archives`)).archives;
+const archives = FETCH ? (await get(`https://api.chess.com/pub/player/${USER}/games/archives`)).archives : [];
 const stored = readdirSync(DATA + 'games').filter((f) => f.endsWith('.json')).sort();
 const lastStored = stored.length ? stored[stored.length - 1].replace('.json', '') : '';
 let fetched = 0;
@@ -71,6 +79,21 @@ for (const key of months) {
   Object.assign(analysis, byMonth[key]);
 }
 all.sort((a, b) => a.t - b.t);
+if (args.merge) {
+  const monthOf = Object.fromEntries(all.map((g) => [g.id, g.month]));
+  let merged = 0;
+  for (const f of args.merge.split(',').filter((x) => x && existsSync(x))) {
+    for (const [id, res] of Object.entries(readJson(f, {}))) {
+      const mo = monthOf[id];
+      if (!mo) continue;
+      byMonth[mo][id] = res;
+      analysis[id] = res;
+      writeJson(`${DATA}analysis/${mo}.json`, byMonth[mo]);
+      merged++;
+    }
+  }
+  console.log(`Merged ${merged} analyzed game(s) from shards`);
+}
 const main = all.filter((g) => g.tcl === 'rapid' && g.tc === '600' && g.rated);
 const stretches = findStretches(main);
 
@@ -103,10 +126,11 @@ const queue = first.concat(
   all.filter((g) => !analysis[g.id] && g.m && !firstIds.has(g.id)).sort((a, b) => prio(a) - prio(b) || b.t - a.t),
   // then games analyzed with older explanation logic, newest first
   all.filter((g) => analysis[g.id] && (analysis[g.id].v || 1) < VERSION && g.m).sort((a, b) => b.t - a.t),
-);
+).filter((g) => !SHARD || hash(g.id) % SHARD[1] === SHARD[0]);
 console.log(`${queue.length} games waiting for analysis; budget ${MINUTES} min at depth ${DEPTH}`);
 
 let done = 0;
+const doneIds = new Set();
 const dirty = new Set();
 const flush = () => {
   for (const key of dirty) writeJson(`${DATA}analysis/${key}.json`, byMonth[key]);
@@ -121,6 +145,7 @@ if (queue.length && Date.now() < deadline) {
       byMonth[g.month][g.id] = res;
       analysis[g.id] = res;
       dirty.add(g.month);
+      doneIds.add(g.id);
       done++;
       if (done % 25 === 0) { flush(); console.log(`  analyzed ${done}`); }
     } catch (e) {
@@ -131,6 +156,14 @@ if (queue.length && Date.now() < deadline) {
   engine.quit();
 }
 console.log(`Analyzed ${done} game(s); ${queue.length - done} left for later runs`);
+if (OUT) {
+  // shard mode: hand the results to the merge step and stop
+  const out = {};
+  for (const id of doneIds) out[id] = analysis[id];
+  writeJson(OUT, out);
+  console.log(`Wrote ${Object.keys(out).length} result(s) to ${OUT}`);
+  process.exit(0);
+}
 
 // ---- 4. Index, summary and report --------------------------------------------
 writeJson(DATA + 'index.json', {
