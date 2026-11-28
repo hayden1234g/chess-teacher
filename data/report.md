@@ -1,22 +1,25 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-11-28 19:26 UTC. 32 of 6030 games analyzed (5995 still queued).
+Updated 2026-11-28 19:38 UTC. 472 of 6030 games analyzed (5555 still queued).
 
 ## Best recent stretch vs worst recent stretch
 
-- **Climb:** 2025-12-15 to 2026-03-08, 923 → 1369 (511 games, 0 analyzed)
-- **Fall:** 2026-03-08 to 2026-05-27, 1369 → 1039 (394 games, 32 analyzed)
+- **Climb:** 2025-12-15 to 2026-03-08, 923 → 1369 (511 games, 151 analyzed)
+- **Fall:** 2026-03-08 to 2026-05-27, 1369 → 1039 (394 games, 322 analyzed)
 
 | | Climb | Fall |
 |---|---|---|
 | Games lost on time | 5% | 6% |
+| Bad moves made under 1 minute left | 5% | 6% |
+| Missed wins of material or mate per game | 0.32 | 0.40 |
+| Forks allowed per game | 0.23 | 0.19 |
 
 ## All rapid games
 
-- Blunders per game: 2.69, mistakes per game: 1.84
-- Pieces left hanging or lost per game: 1.41; forks allowed: 0.25
-- Opponent blunders you punished: 63%; winning positions converted: 56%
-- Bad moves made in 3 seconds or less: 10%; with under a minute left: 16%
+- Blunders per game: 2.25, mistakes per game: 1.44
+- Pieces left hanging or lost per game: 0.90; forks allowed: 0.21
+- Opponent blunders you punished: 63%; winning positions converted: 82%
+- Bad moves made in 3 seconds or less: 16%; with under a minute left: 6%
 
 ## Every stretch
 

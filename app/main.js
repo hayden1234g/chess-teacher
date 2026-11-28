@@ -129,6 +129,7 @@ async function renderStretches(sel) {
       <div class="row"><span class="grow">Good stretch</span><select id="selA">${climbs.map((x) => `<option value="${x.i}" ${x.i === ci ? 'selected' : ''}>${label(x)}</option>`).join('')}</select></div>
       <div class="row" style="margin-top:8px"><span class="grow">Bad stretch</span><select id="selB">${falls.map((x) => `<option value="${x.i}" ${x.i === fi ? 'selected' : ''}>${label(x)}</option>`).join('')}</select></div>
     </div>
+    ${leaks(s.overall)}
     ${A && B ? `
     <p class="small muted">Analyzed so far: ${A.stats.analyzed} of ${A.games} games in the climb, ${B.stats.analyzed} of ${B.games} in the fall.
       ${thin ? '<b>That is a small sample, so treat differences as rough until more games are analyzed.</b>' : ''}</p>
@@ -137,7 +138,7 @@ async function renderStretches(sel) {
       <table><tr><th></th><th>Climb</th><th>Fall</th></tr>
       ${diffs.map((d) => `<tr><td>${esc(d.label)}</td><td class="${d.goodWasBetter ? 'better' : 'worse'}">${d.good}</td><td class="${d.goodWasBetter ? 'worse' : 'better'}">${d.bad}</td></tr>`).join('')}
       </table><p class="small muted">Sorted by how big the difference is. Green marks the better number.</p>`
-      : '<p>No clear differences between these two stretches in what has been analyzed so far.</p>'}</div>
+      : ''}${diffs.filter((d) => d.size >= 0.25).length === 0 ? '<p class="small">Your play looked fairly similar in both stretches. None of these differences is large. That often means the rating swing came more from who you were paired against and from luck than from a change in how you played, but this data can\'t prove that.</p>' : ''}</div>
     <h2>All the numbers</h2>
     <div class="card"><table><tr><th></th><th>Climb</th><th>Fall</th></tr>
       ${metric('Score (wins + half draws)', 'winRate', pc, false)}
@@ -173,6 +174,26 @@ async function renderStretches(sel) {
   document.getElementById('selA')?.addEventListener('change', go);
   document.getElementById('selB')?.addEventListener('change', go);
   view.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => (location.hash = 'games/' + encodeURIComponent('s' + b.dataset.go))));
+}
+
+// The biggest, most consistent leaks across all analyzed rapid games.
+function leaks(o) {
+  if (!o || !o.analyzed) return '';
+  const f = (x) => (x == null ? '–' : x.toFixed(1));
+  const pc = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
+  const ph = o.badByPhase;
+  const worst = Object.entries(ph).sort((a, b) => b[1] - a[1])[0];
+  return `<h2>Where your games are lost</h2>
+    <div class="card"><p class="small muted">Across ${o.analyzed} analyzed rapid games</p>
+    <table>
+      <tr><td>Blunders per game</td><td>${f(o.blundersPerGame)}</td></tr>
+      <tr><td>Pieces hung or lost per game</td><td>${f(o.hangingPerGame)}</td></tr>
+      <tr><td>Mistakes and blunders by phase</td><td>opening ${f(ph.opening)} · middle ${f(ph.middlegame)} · end ${f(ph.endgame)}</td></tr>
+      <tr><td>Bad moves played in 3 seconds or less</td><td>${pc(o.rushedShare)}</td></tr>
+      <tr><td>Opponent blunders you punished</td><td>${pc(o.punishRate)}</td></tr>
+      <tr><td>Winning positions you converted</td><td>${pc(o.conversionRate)}</td></tr>
+    </table>
+    <p class="small" style="margin-top:8px">Most of your damage happens in the ${worst[0]}. The fastest gain is usually a blunder check before every move: what does their last move attack, and is everything of mine protected?</p></div>`;
 }
 
 function drawChart(svg, main, stretches, highlight) {
