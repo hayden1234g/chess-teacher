@@ -1,0 +1,15 @@
+{
+  "name": "chess-teacher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "update": "node scripts/update.mjs"
+  },
+  "devDependencies": {
+    "chess.js": "1.4.0",
+    "chessground": "9.2.1",
+    "stockfish": "19.0.1"
+  }
+}
