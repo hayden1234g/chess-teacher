@@ -5,6 +5,7 @@ import { makeBoard, legalDests, arrow, setEvalBar, cgColor } from './board.js';
 import { startWebEngine } from './engine-web.js';
 import { coachButton } from './coach-link.js';
 import { botMove, BOT_LEVELS, STYLE_PRESETS } from '../lib/bot.js';
+import { STEER, bookKey } from '../lib/openings.js';
 
 // Opponent strength and style live in lib/bot.js; rating estimates come from app/bot-levels.json,
 // measured against how accurately real Chess.com rapid players play (scripts: calibrate-bots).
@@ -19,6 +20,10 @@ export async function renderPlay(view, { store }) {
   const settings = { color: 'w', level: 3, strict: 1, hints: true, aggression: 0, tactics: 0, ...store.get('play:settings', {}) };
   if (settings.level >= BOT_LEVELS.length) settings.level = 3;
   let est = null;
+  let BOOK = null;
+  try { BOOK = await fetch('coach-data/book.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)); } catch {}
+  const OPENINGS = (BOOK?.openings || []).filter((o) => !/other/.test(o.name));
+  if (settings.guide === undefined) settings.guide = true;
   try { est = await fetch('app/bot-levels.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)); } catch {}
   const levelName = (i) => `Level ${i + 1}${est?.levels?.[i] ? ` · plays like ${est.levels[i].label}` : ''}`;
   const saved = store.get('play:game');
@@ -27,6 +32,9 @@ export async function renderPlay(view, { store }) {
     <div class="card" id="setup">
       <div class="row"><span class="grow">You play</span>
         <div class="seg" id="color"><button data-v="w">White</button><button data-v="b">Black</button><button data-v="r">Random</button></div></div>
+      ${OPENINGS.length ? `<div class="row" style="margin-top:8px"><span class="grow">Opening</span>
+        <select id="opening"><option value="">Any</option>${OPENINGS.map((o, i) => `<option value="${i}">${o.color === 'w' ? 'White' : 'Black'}: ${o.name}</option>`).join('')}</select></div>
+      <label class="row" style="margin-top:8px"><span class="grow">Show my usual moves in the opening</span><input type="checkbox" id="guide"></label>` : ''}
       <div class="row" style="margin-top:8px"><span class="grow">Computer</span>
         <select id="level">${BOT_LEVELS.map((l, i) => `<option value="${i}">${levelName(i)}</option>`).join('')}</select></div>
       ${est?.yourRating ? `<p class="small muted" style="margin:4px 0 0">Your rapid rating is ${est.yourRating}. Each estimate compares how accurately that level plays with real Chess.com rapid players in your games (give or take about 100). Above 1400 there's little data, so those are just "1500+".</p>` : ''}
@@ -43,6 +51,7 @@ export async function renderPlay(view, { store }) {
     <div id="game" class="hidden">
       <div class="boardwrap"><div class="evalbar hidden" id="evalbar"><div></div></div><div class="board"><div id="board"></div></div></div>
       <div id="status" class="small muted" style="margin:6px 0"></div>
+      <div id="guideline" class="small" style="margin:-2px 0 6px"></div>
       <div id="coach"></div>
       <div class="row">
         <button class="btn" id="undo">Take back</button>
@@ -61,6 +70,11 @@ export async function renderPlay(view, { store }) {
   setSeg();
   seg.onclick = (e) => { if (e.target.dataset.v) { settings.color = e.target.dataset.v; setSeg(); } };
   $('level').value = settings.level;
+  if ($('opening')) {
+    $('opening').value = settings.opening ?? '';
+    $('guide').checked = settings.guide;
+    $('opening').onchange = () => { const o = OPENINGS[+$('opening').value]; if ($('opening').value !== '' && o) { settings.color = o.color; setSeg(); } };
+  }
   const syncPreset = () => {
     const name = Object.keys(STYLE_PRESETS).find((k) => STYLE_PRESETS[k].aggression === settings.aggression && STYLE_PRESETS[k].tactics === settings.tactics);
     $('preset').value = name || 'Custom';
@@ -120,6 +134,7 @@ export async function renderPlay(view, { store }) {
     const h = chess.history();
     $('moves').innerHTML = h.map((s, i) => `${i % 2 === 0 ? `<span class="no">${i / 2 + 1}.</span>` : ''}<span class="${flags[i] ? 'c' + flags[i] : ''}">${s}</span>`).join('');
     $('moves').scrollTop = 1e6;
+    guide();
     $('tally').textContent = `This game: ${tally.blunder} blunders, ${tally.mistake} mistakes, ${tally.inaccuracy} inaccuracies, ${tally.takebacks} take-backs.`;
     if (over) {
       const res = chess.isCheckmate() ? (chess.turn() === me ? 'You were checkmated.' : 'Checkmate. You win!') : 'Draw.';
@@ -194,13 +209,41 @@ export async function renderPlay(view, { store }) {
     save();
   }
 
+  // Early on, answer like your real Chess.com opponents did (and steer into the chosen opening).
+  function openingMove(fen) {
+    const ply = chess.history().length;
+    if (!BOOK || ply >= 20) return null;
+    const o = settings.opening !== '' && settings.opening != null ? OPENINGS[+settings.opening] : null;
+    let san = o && o.color === me ? STEER[o.name]?.[ply] : null;
+    if (!san) {
+      const ent = BOOK.book[bookKey(fen)]?.[me];
+      const total = ent ? Object.values(ent).reduce((a, m) => a + m[0], 0) : 0;
+      if (!ent || total < 3) return null;
+      let x = Math.random() * total;
+      for (const [mv, [n]] of Object.entries(ent)) { x -= n; if (x <= 0) { san = mv; break; } }
+    }
+    const t = new (chess.constructor)(fen);
+    try { const m = t.move(san); return { uci: m.from + m.to + (m.promotion || ''), san: m.san }; } catch { return null; }
+  }
+  function guide() {
+    const el = $('guideline');
+    if (!el) return;
+    el.textContent = '';
+    if (!settings.guide || !BOOK || !chess || chess.turn() !== me || chess.history().length >= 20 || chess.isGameOver()) return;
+    const ent = BOOK.book[bookKey(chess.fen())]?.[me];
+    if (!ent) return;
+    const [mv, [n, sc]] = Object.entries(ent).sort((a, b) => b[1][0] - a[1][0])[0];
+    if (n < 3) return;
+    el.textContent = `Your usual move here: ${mv} (${n} games, scored ${sc}%)`;
+  }
+
   async function engineMove() {
     if (chess.isGameOver()) { redraw(); return; }
     busy = true;
     status('Computer is thinking…');
     redraw();
     const fen = chess.fen();
-    const r = await botMove(oppEng, fen, settings.level, { aggression: settings.aggression, tactics: settings.tactics });
+    const r = (await openingMove(fen)) || (await botMove(oppEng, fen, settings.level, { aggression: settings.aggression, tactics: settings.tactics }));
     if (!alive) return;
     await new Promise((res) => setTimeout(res, 250));
     const u = r.uci;
@@ -243,6 +286,7 @@ export async function renderPlay(view, { store }) {
 
   async function start(resume) {
     Object.assign(settings, { level: +$('level').value, strict: +$('strict').value, hints: $('hints').checked });
+    if ($('opening')) Object.assign(settings, { opening: $('opening').value, guide: $('guide').checked });
     store.set('play:settings', settings);
     $('start').disabled = true;
     $('start').textContent = 'Loading engine…';
