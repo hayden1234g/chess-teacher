@@ -4,9 +4,10 @@
 //   node scripts/update.mjs [--user mrgiller] [--minutes 50] [--depth 12] [--threads 4]
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { analyzeGame } from '../lib/review.js';
+import { analyzeGame, VERSION } from '../lib/review.js';
 import { compactGame, isStandard } from '../lib/games.js';
 import { findStretches, stretchStats, compare } from '../lib/stats.js';
+import { openingStats } from '../lib/openings.js';
 import { startEngine } from './engine-node.mjs';
 
 const args = Object.fromEntries(
@@ -99,6 +100,8 @@ for (let i = 0; i < Math.max(sc.length, sf.length); i++) { if (sc[i]) first.push
 const firstIds = new Set(first.map((g) => g.id));
 const queue = first.concat(
   all.filter((g) => !analysis[g.id] && g.m && !firstIds.has(g.id)).sort((a, b) => prio(a) - prio(b) || b.t - a.t),
+  // then games analyzed with older explanation logic, newest first
+  all.filter((g) => analysis[g.id] && (analysis[g.id].v || 1) < VERSION && g.m).sort((a, b) => b.t - a.t),
 );
 console.log(`${queue.length} games waiting for analysis; budget ${MINUTES} min at depth ${DEPTH}`);
 
@@ -150,6 +153,14 @@ const summary = {
   overall: stretchStats(main, analysis),
   last30: stretchStats(main.filter((g) => now - g.t < 30 * 86400), analysis),
   featured: climb && fall ? { climb: withStats.indexOf(climb), fall: withStats.indexOf(fall), diffs: compare(climb.stats, fall.stats) } : null,
+  openings: openingStats(
+    all.filter((g) => g.tcl === 'rapid' && g.tc === '600'),
+    analysis,
+    {
+      climb: new Set(climb ? main.slice(climb.from, climb.to + 1).map((g) => g.id) : []),
+      fall: new Set(fall ? main.slice(fall.from, fall.to + 1).map((g) => g.id) : []),
+    },
+  ),
 };
 writeJson(DATA + 'summary.json', summary);
 writeFileSync(DATA + 'report.md', report(summary));
@@ -171,6 +182,11 @@ function report(s) {
       L.push('| | Climb | Fall |', '|---|---|---|');
       for (const x of s.featured.diffs) L.push(`| ${x.label} | ${x.good} | ${x.bad} |`);
     } else L.push('No large differences yet. More games may need analysis.');
+    L.push('');
+  }
+  if (s.openings?.length) {
+    L.push('## Openings', '', '| Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |', '|---|---|---|---|---|---|');
+    for (const x of s.openings.slice(0, 12)) L.push(`| ${x.color}: ${x.name} | ${x.games} | ${pct(x.score)} | ${x.climb ? pct(x.climb.score) : '–'} → ${x.fall ? pct(x.fall.score) : '–'} | ${x.firstMistakeMove ?? '–'} (${x.analyzed} analyzed) | ${pct(x.fineBefore)} |`);
     L.push('');
   }
   const o = s.overall;

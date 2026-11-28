@@ -91,6 +91,7 @@ async function route() {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (tab === 'review' ? 'games' : tab)));
   window.scrollTo(0, 0);
   if (tab === 'stretches') return renderStretches(arg);
+  if (tab === 'openings') return renderOpenings();
   if (tab === 'games') return renderGames(arg && decodeURIComponent(arg));
   if (tab === 'review') return renderReview(arg, +arg2 || 0);
   cleanup = await renderPlay(view, { store, onReview: (id) => (location.hash = `review/${id}/0`) });
@@ -222,6 +223,55 @@ function drawChart(svg, main, stretches, highlight) {
   svg.innerHTML = `${bands}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
     ${years.map(([i, yr]) => `<text x="${x(i) + 2}" y="${H - 3}" font-size="11" fill="var(--muted)">${yr}</text>`).join('')}
     <text x="${W - 2}" y="12" font-size="11" text-anchor="end" fill="var(--muted)">${Math.max(...rs)} peak</text>`;
+}
+
+// ---- Openings -------------------------------------------------------------------
+async function renderOpenings() {
+  view.innerHTML = `<h1>Your openings</h1><p class="muted">Loading…</p>`;
+  const s = await getSummary();
+  const ops = s?.openings;
+  if (!ops?.length) {
+    view.innerHTML = `<h1>Your openings</h1><div class="card">The opening breakdown appears after the next daily update.</div>`;
+    return;
+  }
+  const pc = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
+  const card = (o, i) => {
+    const drop = o.climb && o.fall && o.climb.games >= 20 && o.fall.games >= 20 ? o.fall.score - o.climb.score : null;
+    const thin = o.analyzed < 25;
+    return `<details class="card op" ${i === 0 ? 'open' : ''}>
+      <summary>
+        <span class="pill">${o.color}</span>
+        <span class="grow" style="flex:1"><span class="name">${esc(o.name)}</span>
+          <div class="small muted">${o.games} games · score ${pc(o.score)}${o.firstMistakeMove ? ` · first mistake ~move ${o.firstMistakeMove}` : ''}</div></span>
+        ${drop != null && drop <= -0.1 ? `<span class="small drop">${pc(o.climb.score)} → ${pc(o.fall.score)}</span>` : ''}
+      </summary>
+      <div style="margin-top:10px">
+        ${o.climb && o.fall ? `<p class="small">Recent climb: ${pc(o.climb.score)} in ${o.climb.games} games · recent fall: <span class="${drop != null && drop <= -0.1 ? 'drop' : ''}">${pc(o.fall.score)}</span> in ${o.fall.games} games</p>` : ''}
+        <p class="small muted">${o.analyzed} games analyzed${thin ? ' (a small sample, so treat these numbers as rough)' : ''}. ${o.noMistake} had no mistake at all.</p>
+        ${o.firstMistakeMove ? `
+        <div class="row" style="gap:18px;margin:8px 0">
+          <div><div class="big">${o.firstMistakeMove}</div><div class="small muted">typical move of your<br>first mistake</div></div>
+          <div><div class="big">${pc(o.byMove12)}</div><div class="small muted">happen by<br>move 12</div></div>
+          <div><div class="big">${pc(o.fineBefore)}</div><div class="small muted">you were fine<br>until then</div></div>
+        </div>
+        <h2 style="margin-top:12px">What the first mistake was</h2>
+        ${o.kinds.map((k) => `<div class="bar"><span>${esc(k.label)}</span><span style="text-align:right">${pc(k.share)}</span><div class="track"><div style="width:${Math.round(k.share * 100)}%"></div></div></div>`).join('')}
+        ${o.repeats.length ? `<h2>Mistakes you repeat</h2>
+          ${o.repeats.map((r) => `<div class="row small" style="margin:4px 0"><span class="grow">${esc(r.label)} <span class="muted">· ${r.count} games</span></span>
+            ${r.games.slice(0, 3).map((x, k) => `<a class="btn" style="padding:4px 8px;text-decoration:none" href="#review/${x.id}/${x.ply + 1}">Game ${k + 1}</a>`).join('')}</div>`).join('')}` : ''}
+        <h2>Your games, at the first mistake</h2>
+        <ul class="glist">${o.examples.slice(0, 12).map((e) => `
+          <li data-go="review/${e.id}/${e.ply + 1}"><span class="res ${e.res}">${e.res}</span>
+            <span style="flex:1;min-width:0"><div>${esc(e.label)} <span class="muted small">${esc(e.kind)}</span></div>
+            <div class="small muted">vs ${esc(e.opp)} · ${date(e.t)}</div></span></li>`).join('')}</ul>` : '<p class="small muted">No analyzed games yet.</p>'}
+      </div>
+    </details>`;
+  };
+  view.innerHTML = `<h1>Your openings</h1>
+    <p class="small muted">Grouped by your own first moves, rapid games only. "First mistake" is your first move the engine rates a mistake or blunder. Tap an opening for details, and a game to jump to that moment.</p>
+    ${ops.map(card).join('')}
+    <p class="small muted">Updated ${new Date(s.updated).toLocaleString()}</p>`;
+  view.querySelectorAll('[data-go]').forEach((li) => li.addEventListener('click', () => (location.hash = li.dataset.go)));
 }
 
 // ---- Games ----------------------------------------------------------------------
