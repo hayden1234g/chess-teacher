@@ -15,6 +15,8 @@ let g = store.get('game', { start: new Chess().fen(), sans: [], cur: 0, me: 'w' 
 let turns = store.get('turns', []); // chat turns {role, content, shown, depth}
 const fenAt = (ply) => { const c = new Chess(g.start); for (const s of g.sans.slice(0, ply)) c.move(s); return c; };
 const save = () => { store.set('game', g); store.set('turns', turns.slice(-30)); };
+// Opening practice state (see the Practice section below)
+const practice = { on: false, color: 'w', name: '', steer: {}, busy: false, attempts: 0, slip: null, cache: new Map() };
 
 // ---- Engine --------------------------------------------------------------------
 let engine = null;
@@ -53,13 +55,15 @@ function onMove(from, to) {
   const p = c.get(from);
   const promo = p?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined;
   let m;
+  const fenBefore = c.fen();
   try { m = c.move({ from, to, promotion: promo }); } catch { draw(); return; }
+  if (practice.on) { practiceMove(m, fenBefore); return; }
   if (g.sans[g.cur] === m.san) g.cur++;
   else { g.sans = g.sans.slice(0, g.cur).concat(m.san); g.cur++; }
   shapes = [];
   draw();
 }
-function go(p) { g.cur = Math.max(0, Math.min(g.sans.length, p)); shapes = []; draw(); }
+function go(p) { if (practice.on) return; g.cur = Math.max(0, Math.min(g.sans.length, p)); shapes = []; draw(); }
 
 let evalTimer;
 function draw() {
@@ -69,7 +73,7 @@ function draw() {
   board.set({
     fen: c.fen(), turnColor: cgColor(c.turn()), check: c.inCheck(), orientation: cgColor(g.me),
     lastMove: last ? [last.from, last.to] : undefined,
-    movable: { color: 'both', dests: legalDests(c), free: false },
+    movable: { color: practice.on ? (c.turn() === practice.color && !practice.busy && !c.isGameOver() ? cgColor(practice.color) : undefined) : 'both', dests: legalDests(c), free: false },
   });
   board.setAutoShapes(shapes);
   const start = new Chess(g.start);
@@ -90,6 +94,8 @@ function draw() {
   clearTimeout(evalTimer);
   evalTimer = setTimeout(refreshEval, 250);
 }
+// Panels above the board opening or closing move it; keep the board's cached position fresh.
+$('loader').addEventListener('toggle', () => requestAnimationFrame(() => board.redrawAll()));
 $('moves').addEventListener('click', (e) => { const p = e.target.closest('[data-p]'); if (p) go(+p.dataset.p); });
 $('first').onclick = () => go(0);
 $('prev').onclick = () => go(g.cur - 1);
@@ -385,6 +391,237 @@ $('deeper').onclick = () => {
 };
 document.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => send(b.dataset.q)));
 $('clear').onclick = () => { turns = []; save(); renderChat(); };
+
+// ---- Opening practice ----------------------------------------------------------------
+// You play an opening against an opponent who replies like your real Chess.com opponents.
+// When your move causes a problem, the coach stops you BEFORE they reply, explains the idea
+// and asks what you'd play instead. Now and then the opponent slips on purpose, the way
+// players at your level do, and the coach asks you to punish it.
+let BOOK = null;
+fetch('coach-data/book.json').then((r) => (r.ok ? r.json() : null)).then((b) => { BOOK = b; fillOpenings(); }).catch(() => {});
+const STEER = { // the opponent's moves that lead into each opening, by ply
+  'Scandinavian': { 0: 'e4' }, 'Caro-Kann': { 0: 'e4' }, '1...e5': { 0: 'e4' }, 'vs 1.e4 (other)': { 0: 'e4' },
+  'Dutch': { 0: 'd4' }, '1...d5 vs 1.d4': { 0: 'd4' }, 'vs 1.d4 (other)': { 0: 'd4' },
+  'vs Scandinavian': { 1: 'd5' }, 'vs Caro-Kann': { 1: 'c6' },
+};
+const HINT = { // what you play to get into your own openings
+  'London': 'Start with d4 and Bf4.', 'Scotch': 'Start with e4, Nf3 and d4.', 'Vienna': 'Start with e4 and Nc3.',
+  'Scandinavian': 'Answer e4 with d5.', 'Caro-Kann': 'Answer e4 with c6.', '1...e5': 'Answer e4 with e5.', 'Dutch': 'Answer d4 with f5.', '1...d5 vs 1.d4': 'Answer d4 with d5.',
+};
+function fillOpenings() {
+  const sel = $('popening');
+  if (!BOOK || !sel) return;
+  sel.innerHTML = BOOK.openings.filter((o) => !/other/.test(o.name)).map((o, i) => `<option value="${i}">${o.color === 'w' ? 'White' : 'Black'}: ${esc(o.name)} (${o.n} games)</option>`).join('');
+}
+const bkey = (fen) => fen.split(' ').slice(0, 4).join(' ');
+const bookMoves = (fen) => BOOK?.book?.[bkey(fen)]?.[practice.color] || null;
+async function evalOf(fen, depth = 12) {
+  const k = fen + '|' + depth;
+  if (!practice.cache.has(k)) practice.cache.set(k, lines(fen, 1, depth).then((r) => r[0]));
+  return practice.cache.get(k);
+}
+const lossFor = (color, before, after) => Math.max(0, color === 'w' ? winProb(before) - winProb(after) : winProb(after) - winProb(before));
+const uci = (m) => m.from + m.to + (m.promotion || '');
+// How deep a search needs to be to find the punishing reply: shallow = easy to spot.
+async function spotDepth(fen, reply) {
+  for (const d of [1, 2, 3, 5, 8]) { const r = await engine.analyse(fen, { depth: d }); if (r.pv[0] === reply) return d; }
+  return 99;
+}
+// The move to recommend: your own most-played move here if the engine thinks it's sound, else the engine's.
+async function recommend(fen, best) {
+  const mine = bookMoves(fen);
+  if (mine) {
+    for (const [mv] of Object.entries(mine).sort((x, y) => y[1][0] - x[1][0]).slice(0, 3)) {
+      const t = new Chess(fen);
+      let m;
+      try { m = t.move(mv); } catch { continue; }
+      if (lossFor(practice.color, best.v, (await evalOf(t.fen())).v) < 0.04) return { san: m.san, uci: uci(m), yours: true };
+    }
+  }
+  const san = pvToSan(fen, best.pv, 1)[0];
+  return { san, uci: best.pv[0], yours: false };
+}
+const spotWords = (d) => d <= 2 ? 'easy to spot: the punishing move is a simple one-move idea' : d <= 3 ? 'fairly visible to an alert opponent' : d <= 5 ? 'takes a few moves of calculation, so many players at your level would miss it' : 'hard to see; most players at your level would miss it';
+
+function startPractice() {
+  const o = BOOK?.openings?.[+$('popening').value];
+  if (!o || engineState !== 'ready') return;
+  Object.assign(practice, { on: true, color: o.color, name: o.name, steer: STEER[o.name] || {}, busy: false, attempts: 0, slip: null });
+  g = { start: new Chess().fen(), sans: [], cur: 0, me: o.color };
+  shapes = [];
+  turns = [];
+  renderChat();
+  chat.innerHTML = '';
+  bubble('coach', `Let's practice your <b>${esc(o.name)}</b> as ${o.color === 'w' ? 'White' : 'Black'}. Play the way that feels natural. ${esc(HINT[o.name] || '')} If a move causes a problem, I'll stop you before your opponent replies and ask you to find something better. Your opponent plays the replies your real Chess.com opponents chose most often.`);
+  setMode('practice');
+  draw();
+  if (practice.color === 'b') opponentMove();
+}
+function stopPractice() { practice.on = false; practice.busy = false; setMode('analyze'); draw(); }
+
+async function opponentMove() {
+  practice.busy = true; draw();
+  const c = fenAt(g.cur);
+  if (c.isGameOver()) { practice.busy = false; draw(); return; }
+  const fen = c.fen();
+  const opp = c.turn();
+  let san = practice.steer[g.sans.length] || null;
+  let slip = false;
+  const before = await evalOf(fen);
+  const ent = !san ? bookMoves(fen) : null;
+  const total = ent ? Object.values(ent).reduce((a, m) => a + m[0], 0) : 0;
+  if (ent && total >= 3) {
+    const opts = Object.entries(ent);
+    for (let tries = 0; tries < 3 && !san; tries++) {
+      let r = Math.random() * total, pick = opts[0][0];
+      for (const [mv, [n]] of opts) { r -= n; if (r <= 0) { pick = mv; break; } }
+      const t = new Chess(fen); try { t.move(pick); } catch { continue; }
+      const loss = lossFor(opp, before.v, (await evalOf(t.fen())).v);
+      if (loss < 0.1) san = pick;
+      else if (Math.random() < 0.35) { san = pick; slip = true; } // a mistake your real opponents made here
+    }
+  }
+  if (!san) {
+    const ls = await lines(fen, 5, 10);
+    const best = ls[0].v;
+    const moveNo = Math.floor(g.sans.length / 2) + 1;
+    const slips = ls.filter((l) => { const x = lossFor(opp, best, l.v); return x >= 0.08 && x <= 0.3; });
+    let chosen;
+    if (moveNo >= 6 && slips.length && Math.random() < 0.08) { chosen = slips[0]; slip = true; } // an instructional slip
+    else {
+      const good = ls.filter((l) => lossFor(opp, best, l.v) < 0.04);
+      const weights = good.map((_, i) => (i === 0 ? 3 : 1));
+      let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+      chosen = good.find((_, i) => (r -= weights[i]) <= 0) || ls[0];
+    }
+    san = pvToSan(fen, chosen.pv, 1)[0];
+  }
+  await new Promise((r) => setTimeout(r, 350));
+  g.sans = g.sans.slice(0, g.cur).concat(san); g.cur++;
+  practice.slip = slip ? { fen: fenAt(g.cur).fen() } : null;
+  practice.busy = false;
+  shapes = [];
+  draw();
+  if (slip) bubble('coach', `Your opponent just played <b>${esc(san)}</b>. That's a mistake, the kind players at your level make. Can you find a way to take advantage of it?`);
+  evalOf(fenAt(g.cur).fen()); // warm the cache for your move
+}
+
+async function practiceMove(m, fenBefore) {
+  if (practice.busy) { draw(); return; }
+  practice.busy = true;
+  g.sans = g.sans.slice(0, g.cur).concat(m.san); g.cur++;
+  draw();
+  const fenAfter = fenAt(g.cur).fen();
+  const [b, a] = [await evalOf(fenBefore), await evalOf(fenAfter)];
+  let loss = lossFor(practice.color, b.v, a.v);
+  if (b.pv[0] === uci(m)) loss = 0;
+  const k = classify(loss);
+  const moveNo = Math.floor((g.cur - 1) / 2) + 1;
+  const stop = k >= 2 || (k >= 1 && moveNo <= 12);
+  if (!stop) {
+    if (practice.slip) bubble('coach', loss < 0.03 ? `You found it: <b>${esc(m.san)}</b> takes advantage of their mistake.` : `<b>${esc(m.san)}</b> is fine, but there was more: their last move was a mistake you could punish.`);
+    else if (practice.attempts > 0) bubble('coach', `That's it: <b>${esc(m.san)}</b> works. Stockfish agrees.`);
+    practice.attempts = 0; practice.slip = null;
+    practice.busy = false;
+    return opponentMove();
+  }
+  // Stop before the opponent replies.
+  g.sans.pop(); g.cur--;
+  practice.attempts++;
+  shapes = [];
+  draw();
+  const e = explain({ fenBefore, fenAfter, move: m, evBefore: b.v, evAfter: a.v, bestPv: b.pv, refutePv: a.pv });
+  const rec = await recommend(fenBefore, b);
+  const bestSan = rec.san;
+  const reveal = () => {
+    shapes = [arrow(rec.uci, 'green')].filter(Boolean);
+    draw();
+    bubble('coach', `Here's the move: <b>${esc(bestSan)}</b> (green arrow)${rec.yours ? ', your usual move here, and a sound one' : ''}. Play it to continue.`);
+  };
+  if (practice.attempts >= 3) {
+    reveal();
+    practice.busy = false;
+    return;
+  }
+  const mine = bookMoves(fenBefore);
+  const habits = mine ? Object.entries(mine).sort((x, y) => y[1][0] - x[1][0]).slice(0, 3).map(([mv, [n, sc]]) => `${mv} (${n} games, scored ${sc}%)`).join(', ') : 'no data for this exact position';
+  const tag = e.tags.find((t) => t !== 'rushed' && t !== 'low_time');
+  const rate = BOOK?.punish?.[tag]?.rate;
+  const replyUci = a.pv[0];
+  const depth = replyUci ? await spotDepth(fenAfter, replyUci) : 99;
+  const replySan = a.pv.length ? pvToSan(fenAfter, a.pv, 1)[0] : '';
+  const facts = [
+    `Opening: ${practice.name}. The student plays ${practice.color === 'w' ? 'White' : 'Black'}. Moves so far: ${lineText(g.start, g.sans.slice(0, g.cur)) || '(start)'}.`,
+    `The student just tried ${m.san} (move ${moveNo}); it's ${CLASS[k] === 'inaccuracy' ? 'an' : 'a'} ${CLASS[k]}. Position goes from ${describe(b.v, practice.color)} to ${describe(a.v, practice.color)} for them.`,
+    `Recommended move: ${bestSan}${rec.yours ? " (the student's usual move in their own " + practice.name + ', and engine-approved)' : ' (engine)'}. Engine's top line: ${lineText(fenBefore, pvToSan(fenBefore, b.pv, 6))}.`,
+    `The opponent's best reply to ${m.san}: ${lineText(fenAfter, pvToSan(fenAfter, a.pv, 6))}.`,
+    `Rule-based reason: ${e.text}`,
+    `In the student's own games from this exact position they played: ${habits}.`,
+    `How likely an opponent at their level is to notice: the punishing reply ${replySan} is ${spotWords(depth)}.${rate != null ? ` In the student's real games, opponents punished this kind of mistake ${rate}% of the time.` : ''}`,
+    `This is attempt ${practice.attempts} of 2 before the answer is shown.`,
+  ].join('\n');
+  const out = bubble('coach', `<b>Wait: ${esc(m.san)} causes a problem.</b> <span class="thinking">Coach is writing…</span>`);
+  const fallback = `<b>Wait: ${esc(m.san)} causes a problem.</b> ${esc(e.text.replace(/ Better was [^.]+\./, ''))} ${depth <= 3 ? 'Even players at your level would likely see the punishment.' : 'Many players at your level would miss it, but a stronger player would not.'} What would you play instead?`;
+  practice.busy = false;
+  draw();
+  const prompt = `You are a chess coach running opening practice with a student rated about 1100-1300 (10-minute games). The student just tried a move that causes a problem; the board has been reset so they can try again. Write 3-5 short sentences, plain words, in this order:
+1. What you'd normally aim for here in this opening: the IDEA or plan behind the recommended move (e.g. "finish developing before attacking", "keep your bishop protected"). Do NOT name the recommended move or its square${practice.attempts >= 2 ? ', but on this second attempt you may name which piece to look at' : ''}.
+2. The concrete problem their move causes (use the opponent's reply line).
+3. How serious it is: in theory, and how likely an opponent at their level is to notice (use the facts given).
+4. End with a question asking what they'd play instead.
+If their usual move from their own games is good, you may mention it. Never contradict the engine facts.
+
+Facts:
+${facts}`;
+  let text = null;
+  if (sample) {
+    try {
+      const r = await sample(prompt, { modelTier: 'default', effort: 'low', cache: false, onText: ({ text: t }) => { out.querySelector('.body').innerHTML = fmt(t); chat.scrollTop = chat.scrollHeight; } });
+      text = r.text;
+    } catch {}
+  }
+  if (!text) out.querySelector('.body').innerHTML = fallback;
+  const tools = document.createElement('div');
+  tools.className = 'meta';
+  tools.innerHTML = `<button class="chip" data-a="see">Show me what happens</button> <button class="chip" data-a="anyway">Play it anyway</button> <button class="chip" data-a="answer">Show the answer</button>`;
+  out.append(tools);
+  tools.onclick = (ev) => {
+    const act = ev.target.dataset?.a;
+    if (!act || practice.busy) return;
+    if (act === 'see') {
+      const r1 = new Chess(fenAfter); const mv = a.pv[0] ? r1.move({ from: a.pv[0].slice(0, 2), to: a.pv[0].slice(2, 4), promotion: a.pv[0][4] }) : null;
+      shapes = [{ orig: m.from, dest: m.to, brush: 'blue' }, mv ? { orig: mv.from, dest: mv.to, brush: 'red' } : null].filter(Boolean);
+      board.setAutoShapes(shapes);
+      bubble('coach', `If you play ${esc(m.san)} (blue), they answer ${esc(replySan)} (red): ${esc(lineText(fenAfter, pvToSan(fenAfter, a.pv, 6)))}.`);
+    } else if (act === 'anyway') {
+      tools.remove();
+      g.sans = g.sans.slice(0, g.cur).concat(m.san); g.cur++;
+      practice.attempts = 0; practice.slip = null;
+      draw();
+      opponentMove();
+    } else if (act === 'answer') {
+      tools.remove();
+      practice.attempts = 3;
+      reveal();
+    }
+  };
+}
+
+function setMode(mode) {
+  $('mAnalyze').classList.toggle('on', mode === 'analyze');
+  $('mPractice').classList.toggle('on', mode !== 'analyze');
+  $('psetup').hidden = mode === 'analyze' || practice.on;
+  $('prun').hidden = !practice.on;
+  $('navbtns').hidden = practice.on;
+  $('loader').hidden = mode !== 'analyze';
+  document.querySelector('.chips').hidden = practice.on;
+  requestAnimationFrame(() => board.redrawAll()); // the board moved: re-measure it so taps land on the right squares
+}
+$('mAnalyze').onclick = () => { if (practice.on) stopPractice(); else setMode('analyze'); };
+$('mPractice').onclick = () => setMode('practice');
+$('pstart').onclick = startPractice;
+$('pend').onclick = stopPractice;
+$('prestart').onclick = startPractice;
 
 renderChat();
 draw();

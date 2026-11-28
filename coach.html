@@ -28,7 +28,16 @@ h1{font:600 28px/1.1 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
 .under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .under .grow{flex:1}
 #evaltxt{font-variant-numeric:tabular-nums;color:var(--brass);font-weight:600;min-width:3.5em}
-#pos{font-size:14px;white-space:nowrap}
+#pos{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[hidden]{display:none!important}
+.navbtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.modes button{background:var(--panel);border:0;padding:9px 14px;color:var(--muted)}
+.modes button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.setup{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.setup .grow{flex:1}
+select{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;max-width:100%;flex:1}
+.msg .meta .chip{margin:4px 4px 0 0}
 button{font:inherit;color:inherit;cursor:pointer}
 .btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
 .btn:hover{border-color:var(--accent)}
@@ -65,6 +74,16 @@ form textarea{min-height:44px;max-height:140px}
 <div class="wrap">
   <section>
     <h1>Chess Coach</h1>
+    <div class="modes"><button id="mAnalyze" class="on">Analyze</button><button id="mPractice">Practice an opening</button></div>
+    <div id="psetup" class="setup" hidden>
+      <select id="popening" aria-label="Opening"><option>Loading your openings…</option></select>
+      <button class="btn primary" id="pstart">Start</button>
+    </div>
+    <div id="prun" class="setup" hidden>
+      <span class="muted grow">Practicing. Make your move.</span>
+      <button class="btn" id="prestart">Restart</button>
+      <button class="btn" id="pend">End practice</button>
+    </div>
     <div class="boardrow">
       <div class="evalbar" id="evalbar"><div></div></div>
       <div class="boardbox"><div id="board"></div></div>
@@ -72,11 +91,13 @@ form textarea{min-height:44px;max-height:140px}
     <div class="under">
       <span id="evaltxt">…</span>
       <span id="pos" class="muted grow"></span>
+      <span id="navbtns" class="navbtns">
       <button class="btn" id="first" aria-label="Start">⏮</button>
       <button class="btn" id="prev" aria-label="Back">◀</button>
       <button class="btn" id="next" aria-label="Forward">▶</button>
       <button class="btn" id="last" aria-label="End">⏭</button>
       <button class="btn" id="flip">Flip</button>
+      </span>
     </div>
     <div class="moves" id="moves"></div>
     <details id="loader">
