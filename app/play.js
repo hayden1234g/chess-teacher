@@ -3,6 +3,7 @@ import { Chess } from '../vendor/chess.js';
 import { encode, winProb, classify, explain, CLASS, fmtEval, describe, pvToSan, MATE } from '../lib/review.js';
 import { makeBoard, legalDests, arrow, setEvalBar, cgColor } from './board.js';
 import { startWebEngine } from './engine-web.js';
+import { coachButton } from './coach-link.js';
 
 // Opponent levels: Stockfish "Skill Level" plus a shallow search so it makes human-ish mistakes.
 // The rating guesses are rough; Stockfish's weakened levels don't map cleanly to Chess.com ratings.
@@ -49,6 +50,7 @@ export async function renderPlay(view, { store }) {
         <button class="btn" id="evalbtn">Show eval</button>
         <button class="btn" id="resign">New game</button>
       </div>
+      <div class="row" id="coachlink" style="margin-top:8px"></div>
       <div class="card"><div class="moves" id="moves"></div></div>
       <p class="small muted" id="tally"></p>
     </div>`;
@@ -265,6 +267,7 @@ export async function renderPlay(view, { store }) {
     else status('Your move.');
   }
 
+  coachButton($('coachlink'), () => ({ sans: chess ? chess.history() : [], me, ply: chess ? chess.history().length : 0 }));
   $('start').onclick = () => start(false);
   if ($('resume')) $('resume').onclick = () => start(true);
   $('undo').onclick = () => { if (!busy) takeBack(paused ? 1 : 2); };

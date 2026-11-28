@@ -5,6 +5,7 @@ import { compactGame, isStandard } from '../lib/games.js';
 import { makeBoard, arrow, setEvalBar, cgColor } from './board.js';
 import { startWebEngine } from './engine-web.js';
 import { renderPlay } from './play.js';
+import { coachButton } from './coach-link.js';
 
 export const USER = new URLSearchParams(location.search).get('user') || 'mrgiller';
 export const REPO = 'hayden1234g/chess-teacher';
@@ -303,8 +304,10 @@ async function renderReview(id, startPly) {
       <button class="btn primary grow" id="nextbad">Next mistake ›</button>
     </div>
     <div id="coach"></div>
+    <div class="row" id="coachlink" style="margin:6px 0"></div>
     <div class="card"><div class="moves" id="moves"></div></div>
     <div id="summary"></div>`;
+  coachButton(document.getElementById('coachlink'), () => ({ sans, me: g.c, ply }));
   const board = makeBoard(document.getElementById('board'), { orientation: orient, viewOnly: true });
   cleanup = () => board.destroy();
   const coachEl = document.getElementById('coach');

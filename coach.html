@@ -1,0 +1,105 @@
+<title>Chess Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a private lesson at a club table, late evening
+   IDEA a walnut study board with a coach's notebook beside it
+   PICTURE the live board itself, large, with the coach's arrows drawn on it
+   COLOUR night green-black ground, cream ink, walnut board, felt-green accent, brass highlight
+   TYPE Outfit 600 for the few headings + Inter for text
+   LAYOUT laptop: board left, notebook (chat) right at equal height; phone: board, move strip, then chat with a sticky composer */
+:root{color-scheme:dark;--bg:#111613;--panel:#19201b;--line:#2a332d;--ink:#ece6d8;--muted:#a3a99f;--accent:#5fb38a;--accent-ink:#0d130f;--brass:#d9b25f;--bad:#ef7a63;--me:#24322a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:16px 24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start}.notebook{position:sticky;top:16px;height:calc(100svh - 32px)}}
+h1{font:600 28px/1.1 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.muted{color:var(--muted)}
+.boardrow{display:flex;gap:8px;align-items:stretch}
+.boardbox{flex:1;aspect-ratio:1;max-width:560px}
+.boardbox .cg-wrap{width:100%;height:100%}
+.evalbar{width:14px;border-radius:5px;position:relative;overflow:hidden;flex:none;background:#333}
+.evalbar>div{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f2f2f2;transition:height .3s}
+.under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.under .grow{flex:1}
+#evaltxt{font-variant-numeric:tabular-nums;color:var(--brass);font-weight:600;min-width:3.5em}
+#pos{font-size:14px;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.moves{display:flex;flex-wrap:wrap;gap:2px 2px;margin-top:10px;max-height:96px;overflow:auto;font-size:14px}
+.moves .no{color:var(--muted);padding:3px 2px 3px 6px}
+.mv{background:none;border:0;border-radius:6px;padding:3px 5px}
+.mv.cur{background:var(--brass);color:#1a1408;font-weight:600}
+details{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+summary{cursor:pointer;font-weight:600}
+textarea{width:100%;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.notebook{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:420px;overflow:hidden}
+.nbhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.nbhead h2{font:600 18px/1.2 Outfit,sans-serif;margin:0;flex:1}
+.chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%}
+.msg .body{padding:10px 12px;border-radius:12px;overflow-wrap:anywhere}
+.msg.coach .body{background:#1f2822;border:1px solid var(--line)}
+.msg.me{align-self:flex-end}
+.msg.me .body{background:var(--me)}
+.msg .meta{font-size:13px;color:var(--muted);margin-top:4px}
+.thinking{color:var(--muted);font-style:italic}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{background:none;border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:14px;color:var(--muted)}
+.chip:hover{color:var(--ink);border-color:var(--accent)}
+form{display:flex;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel)}
+form textarea{min-height:44px;max-height:140px}
+#note,#engine{font-size:13px;color:var(--muted);padding:0 14px 8px;margin:0}
+#engine:empty,#note:empty{display:none}
+@media(max-width:899px){.notebook{min-height:70svh}form{position:sticky;bottom:0}}
+</style>
+
+<div class="wrap">
+  <section>
+    <h1>Chess Coach</h1>
+    <div class="boardrow">
+      <div class="evalbar" id="evalbar"><div></div></div>
+      <div class="boardbox"><div id="board"></div></div>
+    </div>
+    <div class="under">
+      <span id="evaltxt">…</span>
+      <span id="pos" class="muted grow"></span>
+      <button class="btn" id="first" aria-label="Start">⏮</button>
+      <button class="btn" id="prev" aria-label="Back">◀</button>
+      <button class="btn" id="next" aria-label="Forward">▶</button>
+      <button class="btn" id="last" aria-label="End">⏭</button>
+      <button class="btn" id="flip">Flip</button>
+    </div>
+    <div class="moves" id="moves"></div>
+    <details id="loader">
+      <summary>Load a game or position</summary>
+      <p class="muted" style="font-size:14px;margin:8px 0">Paste a PGN from Chess.com, a move list, a FEN, or use "Copy for coach" in Chess Teacher.</p>
+      <textarea id="paste" rows="4" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bc4 …"></textarea>
+      <div class="under"><button class="btn primary" id="loadbtn">Load</button><button class="btn" id="newbtn">Empty board</button><span id="loadmsg" class="muted"></span></div>
+    </details>
+  </section>
+
+  <section class="notebook">
+    <div class="nbhead"><h2>Ask the coach</h2><button class="btn" id="clear">New chat</button></div>
+    <p id="engine"></p>
+    <div class="chat" id="chat"></div>
+    <div class="chips">
+      <button class="chip" data-q="Why was the last move bad?">Why was the last move bad?</button>
+      <button class="chip" data-q="What should I play here, and why?">What should I play?</button>
+      <button class="chip" data-q="What's the plan for me in this position?">What's the plan?</button>
+      <button class="chip" id="deeper" hidden>Think harder about that</button>
+    </div>
+    <p id="note"></p>
+    <form id="form">
+      <textarea id="q" rows="1" placeholder="Ask about this position…"></textarea>
+      <button class="btn primary" id="ask">Ask</button>
+      <button class="btn" type="button" id="stop" hidden>Stop</button>
+    </form>
+  </section>
+</div>
+<script type="module" src="coach.js"></script>
