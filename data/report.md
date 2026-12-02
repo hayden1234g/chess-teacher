@@ -1,22 +1,16 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-02 06:57 UTC. 6028 of 6031 games analyzed.
+Updated 2026-12-02 17:38 UTC. 6028 of 6031 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
 - **Climb:** 2025-12-15 to 2026-03-08, 923 → 1369 (511 games, 512 analyzed)
-- **Fall:** 2025-11-02 to 2025-12-15, 1127 → 923 (100 games, 101 analyzed)
+- **Fall:** 2026-03-08 to 2026-12-02, 1369 → 1015 (398 games, 399 analyzed)
 
 | | Climb | Fall |
 |---|---|---|
-| Lost positions you saved | 17% | 7% |
-| Games lost on time | 5% | 8% |
-| Bad moves made in 3 seconds or less | 16% | 11% |
-| Mistakes and blunders in the opening, per game | 0.60 | 0.78 |
-| Checkmates allowed per game | 0.13 | 0.16 |
+| Games lost on time | 5% | 7% |
 | Bad moves made under 1 minute left | 5% | 6% |
-| Missed wins of material or mate per game | 0.37 | 0.31 |
-| Winning positions you converted | 85% | 72% |
 
 ## Patterns to watch
 
@@ -31,18 +25,18 @@ Updated 2026-12-02 06:57 UTC. 6028 of 6031 games analyzed.
 
 | Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |
 |---|---|---|---|---|---|
-| Black: Scandinavian | 1406 | 52% | 53% → 38% | 9 (1406 analyzed) | 90% |
-| White: London | 1161 | 51% | 57% → 43% | 11 (1161 analyzed) | 95% |
+| Black: Scandinavian | 1406 | 52% | 53% → 54% | 9 (1406 analyzed) | 90% |
+| White: London | 1161 | 51% | 57% → 39% | 11 (1161 analyzed) | 95% |
 | White: Scotch | 505 | 54% | – → – | 8 (505 analyzed) | 97% |
-| Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 25% | 9 (350 analyzed) | 86% |
-| Black: vs other first moves | 307 | 48% | 57% → 19% | 8 (307 analyzed) | 93% |
+| Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 30% | 9 (350 analyzed) | 86% |
+| Black: vs other first moves | 307 | 48% | 57% → 58% | 8 (307 analyzed) | 93% |
 | White: Vienna | 304 | 53% | – → – | 7 (304 analyzed) | 96% |
-| White: 1.e4 (other) | 295 | 50% | – → 0% | 7 (295 analyzed) | 96% |
+| White: 1.e4 (other) | 295 | 50% | – → – | 7 (295 analyzed) | 96% |
 | Black: 1...e5 | 226 | 51% | – → – | 5 (226 analyzed) | 87% |
-| White: 1.d4 (other) | 211 | 51% | 56% → 38% | 9 (211 analyzed) | 97% |
-| White: vs Scandinavian | 182 | 49% | – → – | 7 (182 analyzed) | 96% |
-| Black: Caro-Kann | 180 | 45% | – → 0% | 7 (180 analyzed) | 85% |
-| White: Other first moves | 172 | 52% | – → – | 10 (172 analyzed) | 96% |
+| White: 1.d4 (other) | 211 | 51% | 56% → 52% | 9 (211 analyzed) | 97% |
+| White: vs Scandinavian | 182 | 49% | – → 0% | 7 (182 analyzed) | 96% |
+| Black: Caro-Kann | 180 | 45% | – → – | 7 (180 analyzed) | 85% |
+| White: Other first moves | 172 | 52% | – → 50% | 10 (172 analyzed) | 96% |
 
 ## All rapid games
 

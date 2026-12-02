@@ -105,7 +105,8 @@ const mainIds = new Set(main.map((g) => g.id));
 const prio = (g) => (now - g.t < 30 * 86400 ? 1 : inStretch.has(g.id) ? 2 : mainIds.has(g.id) ? 3 : 4);
 // First: a sample from the featured climb and fall, alternating between them
 // and mixing wins and losses, so the comparison is usable after a few minutes.
-const featuredOf = (type) => [...stretches].reverse().find((s) => s.type === type && !s.ongoing);
+// an ongoing stretch counts once it is long enough to mean something
+const featuredOf = (type) => [...stretches].reverse().find((s) => s.type === type && (!s.ongoing || s.to - s.from >= 99));
 const SAMPLE = +(args.sample || 150);
 const sampleFrom = (s) => {
   if (!s) return [];
@@ -174,7 +175,7 @@ writeJson(DATA + 'index.json', {
 
 const statsFor = (s) => stretchStats(main.slice(s.from, s.to + 1), analysis);
 const withStats = stretches.map((s) => ({ ...s, stats: statsFor(s) }));
-const lastOf = (type) => [...withStats].reverse().find((s) => s.type === type && !s.ongoing) || [...withStats].reverse().find((s) => s.type === type);
+const lastOf = (type) => [...withStats].reverse().find((s) => s.type === type && (!s.ongoing || s.games >= 100)) || [...withStats].reverse().find((s) => s.type === type);
 const climb = lastOf('climb');
 const fall = lastOf('fall');
 const summary = {
