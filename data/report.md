@@ -1,6 +1,6 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-03 11:38 UTC. 6028 of 6031 games analyzed.
+Updated 2026-12-04 18:00 UTC. 6030 of 6033 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
@@ -25,7 +25,7 @@ Updated 2026-12-03 11:38 UTC. 6028 of 6031 games analyzed.
 
 | Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |
 |---|---|---|---|---|---|
-| Black: Scandinavian | 1406 | 52% | 53% → 54% | 9 (1406 analyzed) | 90% |
+| Black: Scandinavian | 1407 | 52% | 53% → 54% | 9 (1407 analyzed) | 90% |
 | White: London | 1161 | 51% | 57% → 39% | 11 (1161 analyzed) | 95% |
 | White: Scotch | 505 | 54% | – → – | 8 (505 analyzed) | 97% |
 | Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 30% | 9 (350 analyzed) | 86% |
@@ -34,7 +34,7 @@ Updated 2026-12-03 11:38 UTC. 6028 of 6031 games analyzed.
 | White: 1.e4 (other) | 295 | 50% | – → – | 7 (295 analyzed) | 96% |
 | Black: 1...e5 | 226 | 51% | – → – | 5 (226 analyzed) | 87% |
 | White: 1.d4 (other) | 211 | 51% | 56% → 52% | 9 (211 analyzed) | 97% |
-| White: vs Scandinavian | 182 | 49% | – → 0% | 7 (182 analyzed) | 96% |
+| White: vs Scandinavian | 183 | 50% | – → 0% | 7 (183 analyzed) | 96% |
 | Black: Caro-Kann | 180 | 45% | – → – | 7 (180 analyzed) | 85% |
 | White: Other first moves | 172 | 52% | – → 50% | 10 (172 analyzed) | 96% |
 
@@ -65,4 +65,4 @@ Updated 2026-12-03 11:38 UTC. 6028 of 6031 games analyzed.
 | climb | 2025-08-20 – 2025-11-02 | 873 → 1127 | 368 |
 | fall | 2025-11-02 – 2025-12-15 | 1127 → 923 | 100 |
 | climb | 2025-12-15 – 2026-03-08 | 923 → 1369 | 511 |
-| fall (ongoing) | 2026-03-08 – 2026-12-02 | 1369 → 1015 | 398 |
+| fall | 2026-03-08 – 2026-12-02 | 1369 → 1015 | 398 |
