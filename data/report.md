@@ -1,6 +1,6 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-04 18:00 UTC. 6030 of 6033 games analyzed.
+Updated 2026-12-05 18:01 UTC. 6036 of 6039 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
@@ -14,23 +14,23 @@ Updated 2026-12-04 18:00 UTC. 6030 of 6033 games analyzed.
 
 ## Patterns to watch
 
+- **Repeated mistake:** Black: Scandinavian, 11... Bc5 (5 games, 1 recently); Stockfish preferred Nd7
+- **Repeated mistake:** Black: Scandinavian, 20... g5 (4 games, 1 recently); Stockfish preferred Na4
 - **Repeated mistake:** White: vs Caro-Kann, 11. O-O (3 games, 1 recently); Stockfish preferred h4
+- **Repeated mistake:** White: Vienna, 16. h3 (3 games, 1 recently); Stockfish preferred Ngh3
+- **Repeated mistake:** Black: Scandinavian, 8... h5 (3 games, 1 recently); Stockfish preferred e6
 - **Repeated mistake:** Black: Scandinavian, 5... Bf5 (31 games); Stockfish preferred Bg4
-- **Repeated mistake:** Black: 1...e5, 3... f6 (20 games); Stockfish preferred Nf6
-- **Repeated mistake:** White: Vienna, 4. Nf3 (17 games); Stockfish preferred fxe5
-- **Repeated mistake:** Black: 1...e5, 3... f5 (17 games); Stockfish preferred Nf6
-- **Repeated mistake:** Black: Scandinavian, 14... O-O (17 games); Stockfish preferred h5
 
 ## Openings
 
 | Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |
 |---|---|---|---|---|---|
-| Black: Scandinavian | 1407 | 52% | 53% → 54% | 9 (1407 analyzed) | 90% |
-| White: London | 1161 | 51% | 57% → 39% | 11 (1161 analyzed) | 95% |
+| Black: Scandinavian | 1410 | 52% | 53% → 54% | 9 (1410 analyzed) | 90% |
+| White: London | 1162 | 51% | 57% → 39% | 11 (1162 analyzed) | 95% |
 | White: Scotch | 505 | 54% | – → – | 8 (505 analyzed) | 97% |
 | Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 30% | 9 (350 analyzed) | 86% |
 | Black: vs other first moves | 307 | 48% | 57% → 58% | 8 (307 analyzed) | 93% |
-| White: Vienna | 304 | 53% | – → – | 7 (304 analyzed) | 96% |
+| White: Vienna | 306 | 53% | – → – | 7 (306 analyzed) | 96% |
 | White: 1.e4 (other) | 295 | 50% | – → – | 7 (295 analyzed) | 96% |
 | Black: 1...e5 | 226 | 51% | – → – | 5 (226 analyzed) | 87% |
 | White: 1.d4 (other) | 211 | 51% | 56% → 52% | 9 (211 analyzed) | 97% |
