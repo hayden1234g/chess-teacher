@@ -1,6 +1,6 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-05 18:01 UTC. 6036 of 6039 games analyzed.
+Updated 2026-12-06 17:54 UTC. 6038 of 6041 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
@@ -14,18 +14,18 @@ Updated 2026-12-05 18:01 UTC. 6036 of 6039 games analyzed.
 
 ## Patterns to watch
 
+- **Repeated mistake:** Black: Scandinavian, 9... O-O (8 games, 1 recently); Stockfish preferred Nd5
+- **Repeated mistake:** Black: Scandinavian, 14... g6 (5 games, 1 recently); Stockfish preferred Nxe2+
 - **Repeated mistake:** Black: Scandinavian, 11... Bc5 (5 games, 1 recently); Stockfish preferred Nd7
 - **Repeated mistake:** Black: Scandinavian, 20... g5 (4 games, 1 recently); Stockfish preferred Na4
 - **Repeated mistake:** White: vs Caro-Kann, 11. O-O (3 games, 1 recently); Stockfish preferred h4
 - **Repeated mistake:** White: Vienna, 16. h3 (3 games, 1 recently); Stockfish preferred Ngh3
-- **Repeated mistake:** Black: Scandinavian, 8... h5 (3 games, 1 recently); Stockfish preferred e6
-- **Repeated mistake:** Black: Scandinavian, 5... Bf5 (31 games); Stockfish preferred Bg4
 
 ## Openings
 
 | Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |
 |---|---|---|---|---|---|
-| Black: Scandinavian | 1410 | 52% | 53% → 54% | 9 (1410 analyzed) | 90% |
+| Black: Scandinavian | 1411 | 52% | 53% → 54% | 9 (1411 analyzed) | 90% |
 | White: London | 1162 | 51% | 57% → 39% | 11 (1162 analyzed) | 95% |
 | White: Scotch | 505 | 54% | – → – | 8 (505 analyzed) | 97% |
 | Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 30% | 9 (350 analyzed) | 86% |
