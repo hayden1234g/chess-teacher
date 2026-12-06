@@ -7,6 +7,7 @@
 <!-- icon.png is set from Home Base (Edit -> Logo), which commits it here -->
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151916">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -110,5 +111,6 @@ th:not(:first-child), td:not(:first-child) { text-align: right; white-space: now
   <button data-tab="games">Games</button>
 </nav>
 <script type="module" src="app/main.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

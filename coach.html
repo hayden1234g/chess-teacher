@@ -2,6 +2,7 @@
 <!-- icon.png is set from Home Base (Edit -> Logo), which commits it here -->
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -128,3 +129,4 @@ form textarea{min-height:44px;max-height:140px}
   </section>
 </div>
 <script type="module" src="coach.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
