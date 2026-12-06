@@ -1,0 +1,17 @@
+{
+  "name": "Chess Teacher",
+  "short_name": "Chess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151916",
+  "theme_color": "#151916",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
