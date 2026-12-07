@@ -1,6 +1,6 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-06 17:54 UTC. 6038 of 6041 games analyzed.
+Updated 2026-12-07 23:03 UTC. 6039 of 6042 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
@@ -34,7 +34,7 @@ Updated 2026-12-06 17:54 UTC. 6038 of 6041 games analyzed.
 | White: 1.e4 (other) | 295 | 50% | – → – | 7 (295 analyzed) | 96% |
 | Black: 1...e5 | 226 | 51% | – → – | 5 (226 analyzed) | 87% |
 | White: 1.d4 (other) | 211 | 51% | 56% → 52% | 9 (211 analyzed) | 97% |
-| White: vs Scandinavian | 183 | 50% | – → 0% | 7 (183 analyzed) | 96% |
+| White: vs Scandinavian | 184 | 49% | – → 0% | 7 (184 analyzed) | 96% |
 | Black: Caro-Kann | 180 | 45% | – → – | 7 (180 analyzed) | 85% |
 | White: Other first moves | 172 | 52% | – → 50% | 10 (172 analyzed) | 96% |
 
