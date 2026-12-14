@@ -1,6 +1,6 @@
 # Chess Teacher report for mrgiller
 
-Updated 2026-12-13 01:12 UTC. 6040 of 6043 games analyzed.
+Updated 2026-12-14 00:56 UTC. 6045 of 6048 games analyzed.
 
 ## Best recent stretch vs worst recent stretch
 
@@ -25,13 +25,13 @@ Updated 2026-12-13 01:12 UTC. 6040 of 6043 games analyzed.
 
 | Opening | Games | Score | Climb → fall | First mistake (median move) | Fine before it |
 |---|---|---|---|---|---|
-| Black: Scandinavian | 1412 | 52% | 53% → 54% | 9 (1412 analyzed) | 90% |
-| White: London | 1162 | 51% | 57% → 39% | 11 (1162 analyzed) | 95% |
+| Black: Scandinavian | 1413 | 52% | 53% → 54% | 9 (1413 analyzed) | 90% |
+| White: London | 1164 | 51% | 57% → 39% | 11 (1164 analyzed) | 95% |
 | White: Scotch | 505 | 54% | – → – | 8 (505 analyzed) | 97% |
-| Black: 1...d5 vs 1.d4 | 350 | 43% | 59% → 30% | 9 (350 analyzed) | 86% |
+| Black: 1...d5 vs 1.d4 | 351 | 43% | 59% → 30% | 9 (351 analyzed) | 87% |
 | Black: vs other first moves | 307 | 48% | 57% → 58% | 8 (307 analyzed) | 93% |
 | White: Vienna | 306 | 53% | – → – | 7 (306 analyzed) | 96% |
-| White: 1.e4 (other) | 295 | 50% | – → – | 7 (295 analyzed) | 96% |
+| White: 1.e4 (other) | 296 | 50% | – → – | 7 (296 analyzed) | 96% |
 | Black: 1...e5 | 226 | 51% | – → – | 5 (226 analyzed) | 87% |
 | White: 1.d4 (other) | 211 | 51% | 56% → 52% | 9 (211 analyzed) | 97% |
 | White: vs Scandinavian | 184 | 49% | – → 0% | 7 (184 analyzed) | 96% |
